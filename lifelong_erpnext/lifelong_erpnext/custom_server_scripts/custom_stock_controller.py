@@ -184,13 +184,17 @@ def address_query(doctype, txt, searchfield, start, page_len, filters):
 	link_doctype = filters.pop('link_doctype')
 	link_name = filters.pop('link_name')
 
+	# Filter values go in as query parameters, not through frappe.db.escape: on
+	# Frappe v16 escape() takes only strings (an int such as the Quotation's
+	# is_your_company_address=1 raises TypeError) and turns 0 into "" (broken SQL).
 	condition = ""
+	filter_values = {}
 	meta = frappe.get_meta("Address")
 	for fieldname, value in filters.items():
 		if meta.get_field(fieldname) or fieldname in frappe.db.DEFAULT_COLUMNS:
-			condition += " and {field}={value}".format(
-				field=fieldname,
-				value=frappe.db.escape(value))
+			key = "filter_" + fieldname
+			condition += " and `tabAddress`.`{field}`=%({key})s".format(field=fieldname, key=key)
+			filter_values[key] = value
 
 	searchfields = meta.get_search_fields()
 
@@ -230,5 +234,6 @@ def address_query(doctype, txt, searchfield, start, page_len, filters):
 			'start': start,
 			'page_len': page_len,
 			'link_name': link_name,
-			'link_doctype': link_doctype
+			'link_doctype': link_doctype,
+			**filter_values
 		})
