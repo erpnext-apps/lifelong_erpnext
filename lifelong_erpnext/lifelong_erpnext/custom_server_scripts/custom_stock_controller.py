@@ -190,7 +190,7 @@ def address_query(doctype, txt, searchfield, start, page_len, filters):
 		if meta.get_field(fieldname) or fieldname in frappe.db.DEFAULT_COLUMNS:
 			condition += " and {field}={value}".format(
 				field=fieldname,
-				value=frappe.db.escape(value))
+				value=frappe.db.escape(cstr(value)))  # v16 escape() accepts only str
 
 	searchfields = meta.get_search_fields()
 
