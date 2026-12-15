@@ -64,7 +64,7 @@ def get_available_shelf_batches(filters, float_precision=None):
 def get_shelf_type():
 	if not hasattr(frappe.local, "shelf_type"):
 		frappe.local.shelf_type = frappe._dict(frappe.get_all("Shelf",
-			fields=["distinct name", "type"],
+			fields=["name", "type"],
 			as_list=1
 		))
 
