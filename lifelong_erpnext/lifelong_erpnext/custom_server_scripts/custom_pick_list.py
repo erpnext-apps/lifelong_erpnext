@@ -133,7 +133,15 @@ class CustomPickList(PickList):
 			for so, items_details in so_items_details_map.items():
 				so_doc = frappe.get_doc("Sales Order", so)
 				if reservation_type == "Standard":
-					so_doc.create_stock_reservation_entries(
+					# The internal method: since ERPNext v15.121 the whitelisted
+					# create_stock_reservation_entries checks Sales Order write, so a picker
+					# whose roles lack it got an empty PermissionError on Item Not Found and
+					# Pick List submit. Reserving stock for a pick does not change the order;
+					# ERPNext's own Pick List uses _create_stock_reservation_entries for this.
+					reserve = getattr(
+						so_doc, "_create_stock_reservation_entries", so_doc.create_stock_reservation_entries
+					)
+					reserve(
 						items_details=items_details,
 						from_voucher_type="Pick List",
 						notify=notify,
