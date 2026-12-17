@@ -1,6 +1,9 @@
 import frappe
 from frappe import _, bold
-from lifelong_erpnext.lifelong_erpnext.custom_server_scripts.custom_utils import get_available_batches
+from lifelong_erpnext.lifelong_erpnext.custom_server_scripts.custom_utils import (
+	get_available_batches,
+	get_request_cached_value,
+)
 
 def update_shelf_data(doc, method):
 	doctype_mapper = {
@@ -21,7 +24,7 @@ def update_shelf_data(doc, method):
 	if doctype_mapper.get(doc.voucher_type) and doc.voucher_detail_no and doc.is_cancelled == 0:
 		is_internal_transfer = False
 		if (doc.voucher_type in ["Delivery Note", "Sales Invoice"] and
-			frappe.db.get_value(doc.voucher_type, doc.voucher_no, 'is_internal_customer')):
+			get_request_cached_value(doc.voucher_type, doc.voucher_no, 'is_internal_customer')):
 			is_internal_transfer = True
 
 		if (doc.voucher_type == 'Stock Entry' and
@@ -85,12 +88,13 @@ def update_shelf_data(doc, method):
 		validate_shelf_data(doc)
 
 def validate_shelf_data(doc):
-	shelf_warehouse = frappe.db.get_value('Shelf', doc.shelf, 'warehouse')
+	shelf_warehouse = get_request_cached_value('Shelf', doc.shelf, 'warehouse')
 	if (doc.shelf and doc.warehouse and shelf_warehouse != doc.warehouse):
 		frappe.throw(_(f'''The shelf {bold(doc.shelf)} does belong to the warehouse {shelf_warehouse}
 			and does not belong to the warehouse {bold(doc.warehouse)}'''))
 
-	if doc.shelf and not frappe.db.exists('Shelf', doc.shelf):
+	# a warehouse found above already proves the shelf exists
+	if doc.shelf and not shelf_warehouse and not frappe.db.exists('Shelf', doc.shelf):
 		frappe.throw(_(f"Shelf {doc.shelf} doesn't exists"), title= _('Shelf Not Exists'))
 
 	if doc.actual_qty > 0:
